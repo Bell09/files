@@ -1,0 +1,57 @@
+[package]
+name                   = "files-actor"
+description            = "Files actor model"
+version.workspace      = true
+edition.workspace      = true
+license.workspace      = true
+authors.workspace      = true
+homepage.workspace     = true
+repository.workspace   = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default      = [ "vendored-lua" ]
+vendored-lua = [ "mlua/vendored" ]
+
+[dependencies]
+files-binding   = { path = "../files-binding", version = "26.9.1" }
+files-boot      = { path = "../files-boot", version = "26.9.1" }
+files-config    = { path = "../files-config", version = "26.9.1" }
+files-core      = { path = "../files-core", version = "26.9.1" }
+files-dds       = { path = "../files-dds", version = "26.9.1" }
+files-emulator  = { path = "../files-emulator", version = "26.9.1" }
+files-fs        = { path = "../files-fs", version = "26.9.1" }
+files-macro     = { path = "../files-macro", version = "26.9.1" }
+files-parser    = { path = "../files-parser", version = "26.9.1" }
+files-plugin    = { path = "../files-plugin", version = "26.9.1" }
+files-proxy     = { path = "../files-proxy", version = "26.9.1" }
+files-runner    = { path = "../files-runner", version = "26.9.1" }
+files-scheduler = { path = "../files-scheduler", version = "26.9.1" }
+files-shared    = { path = "../files-shared", version = "26.9.1" }
+files-shim      = { path = "../files-shim", version = "26.9.1" }
+files-term      = { path = "../files-term", version = "26.9.1" }
+files-tty       = { path = "../files-tty", version = "26.9.1" }
+files-tui       = { path = "../files-tui", version = "26.9.1" }
+files-vfs       = { path = "../files-vfs", version = "26.9.1" }
+files-watcher   = { path = "../files-watcher", version = "26.9.1" }
+files-widgets   = { path = "../files-widgets", version = "26.9.1" }
+
+# External dependencies
+anyhow       = { workspace = true }
+either       = { workspace = true }
+futures      = { workspace = true }
+hashbrown    = { workspace = true }
+indexmap     = { workspace = true }
+inventory    = { workspace = true }
+mlua         = { workspace = true }
+paste        = { workspace = true }
+ratatui-core = { workspace = true }
+scopeguard   = { workspace = true }
+tokio        = { workspace = true }
+tokio-stream = { workspace = true }
+
+[target."cfg(unix)".dependencies]
+libc = { workspace = true }

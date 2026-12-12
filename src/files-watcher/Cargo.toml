@@ -1,0 +1,31 @@
+[package]
+name                   = "files-watcher"
+description            = "Files file watcher"
+version.workspace      = true
+edition.workspace      = true
+license.workspace      = true
+authors.workspace      = true
+homepage.workspace     = true
+repository.workspace   = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+files-adapter = { path = "../files-adapter", version = "26.9.1" }
+files-dds     = { path = "../files-dds", version = "26.9.1" }
+files-fs      = { path = "../files-fs", version = "26.9.1" }
+files-macro   = { path = "../files-macro", version = "26.9.1" }
+files-shared  = { path = "../files-shared", version = "26.9.1" }
+files-shim    = { path = "../files-shim", version = "26.9.1" }
+files-vfs     = { path = "../files-vfs", version = "26.9.1" }
+
+# External dependencies
+futures      = { workspace = true }
+hashbrown    = { workspace = true }
+indexmap     = { workspace = true }
+notify       = { version = "8.2.0", default-features = false, features = [ "macos_fsevent" ] }
+parking_lot  = { workspace = true }
+tokio        = { workspace = true }
+tokio-stream = { workspace = true }

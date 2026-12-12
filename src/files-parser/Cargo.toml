@@ -1,0 +1,44 @@
+[package]
+name                   = "files-parser"
+description            = "Files form parser"
+version.workspace      = true
+edition.workspace      = true
+license.workspace      = true
+authors.workspace      = true
+homepage.workspace     = true
+repository.workspace   = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default      = [ "vendored-lua" ]
+vendored-lua = [ "mlua/vendored" ]
+
+[dependencies]
+files-boot      = { path = "../files-boot", version = "26.9.1" }
+files-binding   = { path = "../files-binding", version = "26.9.1" }
+files-config    = { path = "../files-config", version = "26.9.1" }
+files-core      = { path = "../files-core", version = "26.9.1" }
+files-dds       = { path = "../files-dds", version = "26.9.1" }
+files-fs        = { path = "../files-fs", version = "26.9.1" }
+files-macro     = { path = "../files-macro", version = "26.9.1" }
+files-scheduler = { path = "../files-scheduler", version = "26.9.1" }
+files-shared    = { path = "../files-shared", version = "26.9.1" }
+files-shim      = { path = "../files-shim", version = "26.9.1" }
+files-term      = { path = "../files-term", version = "26.9.1" }
+files-vfs       = { path = "../files-vfs", version = "26.9.1" }
+files-widgets   = { path = "../files-widgets", version = "26.9.1" }
+
+# External dependencies
+anyhow       = { workspace = true }
+bitflags     = { workspace = true }
+hashbrown    = { workspace = true }
+mlua         = { workspace = true }
+paste        = { workspace = true }
+ratatui-core = { workspace = true }
+serde        = { workspace = true }
+serde_with   = { workspace = true }
+strum        = { workspace = true }
+tokio        = { workspace = true }

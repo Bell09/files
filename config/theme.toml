@@ -1,0 +1,17 @@
+[icon]
+prepend_rules = [
+  # Map directories to use your Pywal blue/cyan color accent
+  { name = "*/", fg = "blue" },
+
+  # Map file types to match your terminal's adaptive palette
+  { name = "*.md", fg = "green" },
+  { name = "*.toml", fg = "magenta" },
+  { name = "*.json", fg = "yellow" },
+  { name = "*.py", fg = "cyan" },
+  { name = "*.sh", fg = "lightred" }
+]
+
+# Remove the two vertical border lines around the current pane
+[mgr]
+border_symbol = " "
+

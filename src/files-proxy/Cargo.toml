@@ -1,0 +1,27 @@
+[package]
+name                   = "files-proxy"
+description            = "Files event proxy"
+version.workspace      = true
+edition.workspace      = true
+license.workspace      = true
+authors.workspace      = true
+homepage.workspace     = true
+repository.workspace   = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+files-config    = { path = "../files-config", version = "26.9.1" }
+files-core      = { path = "../files-core", version = "26.9.1" }
+files-macro     = { path = "../files-macro", version = "26.9.1" }
+files-scheduler = { path = "../files-scheduler", version = "26.9.1" }
+files-dds       = { path = "../files-dds", version = "26.9.1" }
+files-shared    = { path = "../files-shared", version = "26.9.1" }
+files-shim      = { path = "../files-shim", version = "26.9.1" }
+files-widgets   = { path = "../files-widgets", version = "26.9.1" }
+
+# External dependencies
+anyhow = { workspace = true }
+tokio  = { workspace = true }

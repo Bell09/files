@@ -1,0 +1,66 @@
+[plugin]
+prepend_previewers = [
+	{ mime = "application/*zip", run = "ouch" },
+	{ mime = "application/x-tar", run = "ouch" },
+	{ mime = "application/x-bzip2", run = "ouch" },
+	{ mime = "application/x-7z-compressed", run = "ouch" },
+	{ mime = "application/x-rar", run = "ouch" },
+	{ mime = "application/x-xz", run = "ouch" },
+	{ mime = "application/zstd", run = "ouch" },
+	{ mime = "application/x-iso9660-image", run = "ouch" },
+]
+
+[opener]
+ouch = [
+	{ run = 'ouch d -y "$@"', desc = "Decompress with ouch", for = "unix" },
+]
+
+nsxiv = [
+	{ run = 'nsxiv -a %s', orphan = true, desc = "nsxiv Viewer", for = "unix" },
+	{ run = 'nsxiv -a %s', orphan = true, desc = "nsxiv Viewer", for = "linux" },
+]
+
+mpv = [
+	{ run = 'mpv %s', orphan = true, desc = "Play with MPV", for = "unix" },
+	{ run = 'mpv %s', orphan = true, desc = "Play with MPV", for = "linux" },
+]
+
+ttt = [
+	{ run = 'ttt %s', block = true, desc = "Edit with TTT", for = "unix" },
+	{ run = 'ttt %s', block = true, desc = "Edit with TTT", for = "linux" },
+]
+
+[preview]
+max_width   = 600
+max_height  = 900
+cache_dir   = ""
+image_delay = 30
+
+[mgr]
+linemode = "size"
+
+[open]
+prepend_rules = [
+	# ISO and Archive handling
+	{ mime = "application/x-iso9660-image", use = "ouch" },
+	{ url = "*.iso", use = "ouch" },
+	{ mime = "application/*zip", use = "ouch" },
+	{ mime = "application/x-tar", use = "ouch" },
+	{ mime = "application/x-bzip2", use = "ouch" },
+	{ mime = "application/x-7z-compressed", use = "ouch" },
+	{ mime = "application/x-rar", use = "ouch" },
+	{ mime = "application/x-xz", use = "ouch" },
+	{ mime = "application/zstd", use = "ouch" },
+
+	# Media rules
+	{ mime = "image/*", use = "nsxiv" },
+	{ url = "*.{png,jpg,jpeg,jpe,webp,gif,bmp,svg,tiff,avif,heif,heic}", use = "nsxiv" },
+	{ mime = "video/*", use = "mpv" },
+	{ mime = "application/pdf", use = "open" },
+
+	# Text files
+	{ mime = "text/*", use = "ttt" },
+	{ mime = "application/json", use = "ttt" },
+	{ mime = "application/javascript", use = "ttt" },
+	{ mime = "application/x-sh", use = "ttt" },
+]

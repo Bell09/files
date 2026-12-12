@@ -1,0 +1,50 @@
+[package]
+name                   = "files-core"
+description            = "Files core logic"
+version.workspace      = true
+edition.workspace      = true
+license.workspace      = true
+authors.workspace      = true
+homepage.workspace     = true
+repository.workspace   = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default      = [ "vendored-lua" ]
+vendored-lua = [ "mlua/vendored" ]
+
+[dependencies]
+files-adapter   = { path = "../files-adapter", version = "26.9.1" }
+files-binding   = { path = "../files-binding", version = "26.9.1" }
+files-config    = { path = "../files-config", version = "26.9.1" }
+files-dds       = { path = "../files-dds", version = "26.9.1" }
+files-fs        = { path = "../files-fs", version = "26.9.1" }
+files-macro     = { path = "../files-macro", version = "26.9.1" }
+files-runner    = { path = "../files-runner", version = "26.9.1" }
+files-scheduler = { path = "../files-scheduler", version = "26.9.1" }
+files-shared    = { path = "../files-shared", version = "26.9.1" }
+files-shim      = { path = "../files-shim", version = "26.9.1" }
+files-term      = { path = "../files-term", version = "26.9.1" }
+files-tty       = { path = "../files-tty", version = "26.9.1" }
+files-watcher   = { path = "../files-watcher", version = "26.9.1" }
+files-widgets   = { path = "../files-widgets", version = "26.9.1" }
+
+# External dependencies
+anyhow          = { workspace = true }
+dyn-clone       = { workspace = true }
+hashbrown       = { workspace = true }
+indexmap        = { workspace = true }
+mlua            = { workspace = true }
+parking_lot     = { workspace = true }
+ratatui-core    = { workspace = true }
+ratatui-widgets = { workspace = true }
+serde           = { workspace = true }
+serde_with      = { workspace = true }
+strum           = { workspace = true }
+syntect         = { workspace = true }
+tokio           = { workspace = true }
+unicode-width   = { workspace = true }
+files-prebuilt   = { path = "../files-prebuilt" }

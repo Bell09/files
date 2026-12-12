@@ -1,0 +1,31 @@
+[manager]
+
+[[mgr.prepend_keymap]]
+on   = [ "C" ]
+run  = "plugin ouch"
+desc = "Compress selected files with ouch"
+
+[[mgr.prepend_keymap]]
+on   = [ "g", "e" ]
+run  = "cd ~/.cache"
+desc = "Go to ~/.cache"
+
+[[mgr.prepend_keymap]]
+on   = [ "y" ]
+run  = "plugin ucp -- copy notify"
+desc = "Copy to system clipboard seamlessly"
+
+[[mgr.prepend_keymap]]
+on   = [ "x" ]
+run  = "yank --cut"
+desc = "Yank selected files (cut)"
+
+[[mgr.prepend_keymap]]
+on   = "<Esc>"
+run  = [ "escape", "unyank" ]
+desc = "Cancel selection / search, and cancel a copy or cut"
+
+[[mgr.prepend_keymap]]
+on   = [ "p" ]
+run  = "plugin ucp -- paste notify"
+desc = "Paste from system clipboard seamlessly"

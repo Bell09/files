@@ -1,0 +1,73 @@
+[package]
+name                   = "files-fm"
+description            = "Files file manager"
+version.workspace      = true
+edition.workspace      = true
+license.workspace      = true
+authors.workspace      = true
+homepage.workspace     = true
+repository.workspace   = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default      = [ "vendored-lua" ]
+vendored-lua = [ "mlua/vendored" ]
+
+[dependencies]
+files-actor     = { path = "../files-actor", version = "26.9.1" }
+files-adapter   = { path = "../files-adapter", version = "26.9.1" }
+files-binding   = { path = "../files-binding", version = "26.9.1" }
+files-boot      = { path = "../files-boot", version = "26.9.1" }
+files-config    = { path = "../files-config", version = "26.9.1" }
+files-core      = { path = "../files-core", version = "26.9.1" }
+files-dds       = { path = "../files-dds", version = "26.9.1" }
+files-emulator  = { path = "../files-emulator", version = "26.9.1" }
+files-fs        = { path = "../files-fs", version = "26.9.1" }
+files-macro     = { path = "../files-macro", version = "26.9.1" }
+files-parser    = { path = "../files-parser", version = "26.9.1" }
+files-plugin    = { path = "../files-plugin", version = "26.9.1" }
+files-proxy     = { path = "../files-proxy", version = "26.9.1" }
+files-runner    = { path = "../files-runner", version = "26.9.1" }
+files-scheduler = { path = "../files-scheduler", version = "26.9.1" }
+files-shared    = { path = "../files-shared", version = "26.9.1" }
+files-shim      = { path = "../files-shim", version = "26.9.1" }
+files-term      = { path = "../files-term", version = "26.9.1" }
+files-tty       = { path = "../files-tty", version = "26.9.1" }
+files-tui       = { path = "../files-tui", version = "26.9.1" }
+files-vfs       = { path = "../files-vfs", version = "26.9.1" }
+files-version   = { path = "../files-version", version = "26.9.1" }
+files-watcher   = { path = "../files-watcher", version = "26.9.1" }
+files-widgets   = { path = "../files-widgets", version = "26.9.1" }
+
+# External dependencies
+anyhow             = { workspace = true }
+clap               = { workspace = true }
+log                = { workspace = true }
+mlua               = { workspace = true }
+paste              = { workspace = true }
+ratatui-core       = { workspace = true }
+ratatui-widgets    = { workspace = true }
+serde_json         = { workspace = true }
+tokio              = { workspace = true }
+tokio-stream       = { workspace = true }
+tracing            = { workspace = true }
+tracing-appender   = "0.2.5"
+tracing-subscriber = { version = "0.3.23", features = [ "env-filter" ] }
+
+[target."cfg(unix)".dependencies]
+libc              = { workspace = true }
+signal-hook-tokio = { version = "0.4.0", features = [ "futures-v0_3" ] }
+
+[target.'cfg(all(not(target_os = "macos"), not(target_os = "windows")))'.dependencies]
+tikv-jemallocator = "0.7.0"
+
+[[bin]]
+name = "files"
+path = "src/main.rs"
+
+[package.metadata.binstall]
+pkg-url = "{repo}/releases/download/v{version}/files-{target}{archive-suffix}"
+bin-dir = "files-{target}/{bin}{binary-ext}"

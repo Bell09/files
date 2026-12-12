@@ -1,0 +1,37 @@
+[package]
+name                   = "files-adapter"
+description            = "Files image adapter"
+version.workspace      = true
+edition.workspace      = true
+license.workspace      = true
+authors.workspace      = true
+homepage.workspace     = true
+repository.workspace   = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+files-config   = { path = "../files-config", version = "26.9.1" }
+files-emulator = { path = "../files-emulator", version = "26.9.1" }
+files-ffi      = { path = "../files-ffi", version = "26.9.1" }
+files-fs       = { path = "../files-fs", version = "26.9.1" }
+files-macro    = { path = "../files-macro", version = "26.9.1" }
+files-shared   = { path = "../files-shared", version = "26.9.1" }
+files-shim     = { path = "../files-shim", version = "26.9.1" }
+files-tty      = { path = "../files-tty", version = "26.9.1" }
+files-widgets  = { path = "../files-widgets", version = "26.9.1" }
+
+# External dependencies
+ansi-to-tui  = { workspace = true }
+anyhow       = { workspace = true }
+base64       = { workspace = true }
+image        = { workspace = true }
+inventory    = { workspace = true }
+moxcms       = "0.9.0"
+palette      = { version = "0.7.7", default-features = false }
+quantette    = { version = "0.6.0", default-features = false }
+ratatui-core = { workspace = true }
+strum        = { workspace = true }
+tokio        = { workspace = true }
