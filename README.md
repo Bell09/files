@@ -112,9 +112,8 @@ cargo build --release -p files-fm
 cargo run --release -p files-fm -- /some/dir
 ```
 
-`files` is a fork of an MIT-licensed terminal file manager engine; the original
-copyright notice is preserved in [LICENSE](LICENSE). The vendored plugins keep
-their own licenses next to their sources.
+Third-party components and their licenses are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 

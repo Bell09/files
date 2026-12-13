@@ -3763,7 +3763,6 @@ checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 [[package]]
 name = "ratatui-core"
 version = "0.1.2"
-source = "git+https://github.com/yazi-rs/ratatui.git?branch=fix_buffer_diff_wide_cells#dde5e05eccfe5b7cb7712b4bdf76edd0c2cd1f25"
 dependencies = [
  "bitflags 2.13.1",
  "compact_str",
