@@ -1,13 +1,13 @@
 [plugin]
 prepend_previewers = [
-	{ mime = "application/*zip", run = "ouch" },
-	{ mime = "application/x-tar", run = "ouch" },
-	{ mime = "application/x-bzip2", run = "ouch" },
-	{ mime = "application/x-7z-compressed", run = "ouch" },
-	{ mime = "application/x-rar", run = "ouch" },
-	{ mime = "application/x-xz", run = "ouch" },
-	{ mime = "application/zstd", run = "ouch" },
-	{ mime = "application/x-iso9660-image", run = "ouch" },
+	{ mime = "application/*zip", run = "features -- ouch" },
+	{ mime = "application/x-tar", run = "features -- ouch" },
+	{ mime = "application/x-bzip2", run = "features -- ouch" },
+	{ mime = "application/x-7z-compressed", run = "features -- ouch" },
+	{ mime = "application/x-rar", run = "features -- ouch" },
+	{ mime = "application/x-xz", run = "features -- ouch" },
+	{ mime = "application/zstd", run = "features -- ouch" },
+	{ mime = "application/x-iso9660-image", run = "features -- ouch" },
 ]
 
 [opener]

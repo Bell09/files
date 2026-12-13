@@ -19,9 +19,11 @@ a rice stays consistent without pointing every app at the same theme by hand.
 - **Async everything** — directory loading, previews, file operations and
   search never block the UI.
 - **Image, video, PDF, archive and code previews** out of the box.
-- **Lua plugins**, vendored in this repo so a fresh install works offline:
-  `gvfs` (mounts), `mount`, `file-actions`, `ucp` (universal copy/paste),
-  `ouch` (archives), `thumbnail`, and `no-status` (extra rows for the list).
+- **Lua plugins**, vendored in this repo so a fresh install works offline.
+  They ship as one merged module, `plugins/features.features/main.lua`,
+  with `gvfs` (mounts), `mount`, `file-actions`, `ucp` (universal
+  copy/paste), `ouch` (archives), `thumbnail`, and `no-status` inside it;
+  select a feature with `plugin features -- <name> ...`.
 - **No border chrome** by default — just the panes.
 
 ## Install
@@ -134,7 +136,7 @@ Everything lives in `~/.config/files`:
 | `keymap.toml` | key bindings |
 | `theme.toml` | colours, icons, borders (your choices win over the palette overlay) |
 | `init.lua` | Lua setup and plugin configuration |
-| `plugins/*.features` | plugins bundled with `files` |
+| `plugins/features.features` | the bundled plugins (`gvfs`, `mount`, `file-actions`, `ucp`, `ouch`, `thumbnail`, `no-status`) in one `main.lua` |
 
 Plugins and flavors are directories named `<name>.features`; the `.features`
 suffix is what the loader looks for. The installer renames any old `.files`

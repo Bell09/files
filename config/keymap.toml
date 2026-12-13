@@ -2,7 +2,7 @@
 
 [[mgr.prepend_keymap]]
 on   = [ "C" ]
-run  = "plugin ouch"
+run  = "plugin features -- ouch"
 desc = "Compress selected files with ouch"
 
 [[mgr.prepend_keymap]]
@@ -12,7 +12,7 @@ desc = "Go to ~/.cache"
 
 [[mgr.prepend_keymap]]
 on   = [ "y" ]
-run  = "plugin ucp -- copy notify"
+run  = "plugin features -- ucp copy notify"
 desc = "Copy to system clipboard seamlessly"
 
 [[mgr.prepend_keymap]]
@@ -27,5 +27,5 @@ desc = "Cancel selection / search, and cancel a copy or cut"
 
 [[mgr.prepend_keymap]]
 on   = [ "p" ]
-run  = "plugin ucp -- paste notify"
+run  = "plugin features -- ucp paste notify"
 desc = "Paste from system clipboard seamlessly"
