@@ -33,10 +33,6 @@ release binary:
 curl -fsSL https://github.com/Bell09/files/releases/latest/download/install.sh | sh
 ```
 
-The repository is private, so the download needs GitHub access. If `curl`
-cannot fetch the asset, the script falls back to `gh release download`, so
-being signed in with `gh auth login` (or exporting `GH_TOKEN`) is enough.
-
 You can also clone and run the installer from the checkout:
 
 ```sh
@@ -45,13 +41,17 @@ cd files
 ./install.sh
 ```
 
+The installer falls back to `gh release download` if `curl` cannot reach
+GitHub.
+
 The installer:
 
 1. installs the `files` binary to `~/.local/bin`,
 2. installs the config to `~/.config/files` (existing files are kept),
 3. installs the vendored plugins to `~/.config/files/plugins`,
 4. adds a `Files` desktop entry, and
-5. installs and verifies the runtime dependencies (`ffmpeg`, `jq`).
+5. scans for required and optional tools (`ffmpeg`, `jq`, `7z`, `fd`, `rg`,
+   `fzf`, `pdftoppm`, clipboard) and installs what is missing.
 
 Useful flags:
 

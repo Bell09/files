@@ -7,10 +7,6 @@
 #   sh install.sh --system
 #   FILES_VERSION=26.9.1 sh install.sh
 #   sh install.sh --uninstall
-#
-# The repository is private, so downloading a release needs GitHub access:
-# either `GH_TOKEN` in the environment, or the GitHub CLI (`gh`) signed in.
-# The script falls back to `gh release download` automatically.
 set -eu
 
 REPO="Bell09/files"
@@ -35,7 +31,6 @@ Usage: install.sh [--system] [--version VERSION] [--uninstall]
 Environment:
   FILES_INSTALL_DIR   destination directory (default: ~/.local/bin)
   FILES_VERSION       same as --version
-  GH_TOKEN            token used when downloading from the private repo
 EOF
 }
 
@@ -322,8 +317,8 @@ scan_dependencies() {
 
 # --- install files binary ---------------------------------------------------
 
-# Download a release asset with curl, or with the GitHub CLI when the repo is
-# private. $1 is the asset name, $2 the destination path.
+# Download a release asset with curl, falling back to the GitHub CLI.
+# $1 is the asset name, $2 the destination path.
 download() {
     asset="$1"
     out="$2"
@@ -336,9 +331,8 @@ download() {
         fi
     fi
 
-    # The repository is private, so plain curl gets a 404. Fall back to the
-    # GitHub CLI, which is already authenticated when the user has run
-    # `gh auth login`.
+    # Fall back to the GitHub CLI when curl cannot reach the release (proxy,
+    # DNS, rate limiting). It is also the path used by authenticated clones.
     if command -v gh >/dev/null 2>&1; then
         if [ -n "$tag" ]; then
             gh release download "$tag" --repo "$REPO" --pattern "$asset" --dir "$tmp" --clobber >/dev/null 2>&1
@@ -363,7 +357,7 @@ download() {
     else
         echo "install.sh: download failed: $url" >&2
     fi
-    echo "install.sh: the repository is private; export GH_TOKEN or sign in with 'gh auth login'" >&2
+    echo "install.sh: check your network, or install the GitHub CLI and sign in with 'gh auth login'" >&2
     return 1
 }
 
