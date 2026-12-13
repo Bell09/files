@@ -245,9 +245,8 @@ install_tools() {
 
     case "$pkg_manager" in
         pacman)
-            # Full upgrade: a partial 'pacman -Sy' can leave installed
-            # packages on older libraries and break the system.
-            cmd="pacman -Syu --needed --noconfirm$packages"
+            # Install only what is missing; never upgrade the system.
+            cmd="pacman -S --needed --noconfirm$packages"
             ;;
         apt-get)
             cmd="apt-get update && apt-get install -y$packages"
