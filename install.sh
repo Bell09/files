@@ -417,6 +417,29 @@ if [ -n "$cfg" ]; then
     fi
 fi
 
+# --- migrate suffixes -------------------------------------------------------
+
+# Packages used to live in `<name>.files`; the loader now only looks for
+# `<name>.features`. Rename existing directories so installed plugins and
+# flavors keep working.
+migrate_suffix() {
+    dir="$1"
+    [ -d "$dir" ] || return 0
+    for old in "$dir"/*.files; do
+        [ -d "$old" ] || continue
+        new="${old%.files}.features"
+        if [ -e "$new" ]; then
+            echo "install.sh: skipping $(basename "$old"): $(basename "$new") already exists" >&2
+        else
+            mv "$old" "$new"
+            echo "Migrated $(basename "$old") to $(basename "$new")."
+        fi
+    done
+}
+
+migrate_suffix "$CONFIG_DIR/plugins"
+migrate_suffix "$CONFIG_DIR/flavors"
+
 # --- desktop entry ----------------------------------------------------------
 
 mkdir -p "$DESKTOP_DIR"

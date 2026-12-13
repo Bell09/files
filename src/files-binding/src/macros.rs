@@ -34,7 +34,7 @@ macro_rules! deprecate {
 		if !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
 			let source = match $crate::runtime!($lua)?.name()? {
 				"init" => "`init.lua` config file",
-				s => &format!("`{s}.files` plugin"),
+				s => &format!("`{s}.features` plugin"),
 			};
 			files_macro::emit!(Call(
 				files_macro::relay!(app:deprecate).with("content", format!($tt, source))

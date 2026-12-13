@@ -87,7 +87,7 @@ local miscellaneous = ya.sync(function()
 		end
 	end
 	-- 动作脚本路径
-	result.actions_path = string.format("%s/.config/files/plugins/file-actions.files/actions", os.getenv("HOME"))
+	result.actions_path = string.format("%s/.config/files/plugins/file-actions.features/actions", os.getenv("HOME"))
 	return result
 end)
 

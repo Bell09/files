@@ -25,7 +25,7 @@ function M.operate(type, partition)
 	end
 
 	if not cmd then
-		M.fail("mount.files is not currently supported on your platform")
+		M.fail("mount.features is not currently supported on your platform")
 	elseif not output then
 		M.fail("Failed to spawn `%s`: %s", cmd, err)
 	elseif not output.status.success then

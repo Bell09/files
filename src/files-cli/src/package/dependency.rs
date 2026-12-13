@@ -112,9 +112,9 @@ impl FromStr for Dependency {
 
 		Ok(Self {
 			r#use: s.to_owned(),
-			name: format!("{name}.files"),
-			parent: format!("{parent}{}", if child.is_empty() { ".files" } else { "" }),
-			child: if child.is_empty() { String::new() } else { format!("{child}.files") },
+			name: format!("{name}.features"),
+			parent: format!("{parent}{}", if child.is_empty() { ".features" } else { "" }),
+			child: if child.is_empty() { String::new() } else { format!("{child}.features") },
 			..Default::default()
 		})
 	}

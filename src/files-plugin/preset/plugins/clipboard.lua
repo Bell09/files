@@ -34,7 +34,7 @@ function M.copy_uri_list(list)
 end
 
 -- TODO: remove
-local path = tostring(rt.path.config_dir:join("plugins/clipboard.files/main.lua"))
+local path = tostring(rt.path.config_dir:join("plugins/clipboard.features/main.lua"))
 local try_compat = ya.sync(function(state, path)
 	if state._compat_loaded then
 		return true
@@ -44,7 +44,7 @@ local try_compat = ya.sync(function(state, path)
 	if ok then
 		ya.notify {
 			title = "Heads up:",
-			content = "`clipboard` is deprecated as a custom plugin name in favor of a built-in one.\n\nRename your `plugins/clipboard.files` to a different name, and update your `keymap.toml` to use the new name instead.",
+			content = "`clipboard` is deprecated as a custom plugin name in favor of a built-in one.\n\nRename your `plugins/clipboard.features` to a different name, and update your `keymap.toml` to use the new name instead.",
 			level = "warn",
 			timeout = 20,
 		}

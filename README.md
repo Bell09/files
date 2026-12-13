@@ -134,7 +134,11 @@ Everything lives in `~/.config/files`:
 | `keymap.toml` | key bindings |
 | `theme.toml` | colours, icons, borders (your choices win over the palette overlay) |
 | `init.lua` | Lua setup and plugin configuration |
-| `plugins/*.files` | plugins bundled with `files` |
+| `plugins/*.features` | plugins bundled with `files` |
+
+Plugins and flavors are directories named `<name>.features`; the `.features`
+suffix is what the loader looks for. The installer renames any old `.files`
+directories it finds, so upgrades need no manual steps.
 
 The config directory can be moved with `FILES_CONFIG_HOME`.
 

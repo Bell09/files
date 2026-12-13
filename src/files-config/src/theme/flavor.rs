@@ -31,7 +31,7 @@ impl Flavor {
 		Ok(match if light { self.light.load() } else { self.dark.load() }.as_str() {
 			"" => String::new(),
 			name => {
-				let p = Xdg::config_dir().join(format!("flavors/{name}.files/flavor.toml"));
+				let p = Xdg::config_dir().join(format!("flavors/{name}.features/flavor.toml"));
 				std::fs::read_to_string(&p).with_context(|| format!("Failed to read flavor {p:?}"))?
 			}
 		})
@@ -40,7 +40,7 @@ impl Flavor {
 	pub(crate) fn syntect_path(&self, light: bool) -> Option<PathBuf> {
 		match if light { self.light.load() } else { self.dark.load() }.as_str() {
 			"" => None,
-			name => Some(Xdg::config_dir().join(format!("flavors/{name}.files/tmtheme.xml"))),
+			name => Some(Xdg::config_dir().join(format!("flavors/{name}.features/tmtheme.xml"))),
 		}
 	}
 }

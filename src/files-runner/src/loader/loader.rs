@@ -95,7 +95,7 @@ impl Loader {
 			return Self::compatible_or_error(full, c).map(|_| f(c));
 		}
 
-		let p = Xdg::config_dir().join(format!("plugins/{plugin}.files/{entry}.lua"));
+		let p = Xdg::config_dir().join(format!("plugins/{plugin}.features/{entry}.lua"));
 		let chunk = Local::regular(&p)
 			.read()
 			.await

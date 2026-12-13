@@ -1700,7 +1700,7 @@ end
 local function jump_to_device_mountpoint_action(device, retry, automount)
 	if automount then
 		-- Trigger Automount
-		local automount_script = HOME .. "/.config/files/plugins/gvfs.files/assets/automount.sh"
+		local automount_script = HOME .. "/.config/files/plugins/gvfs.features/assets/automount.sh"
 		run_command("chmod", { "+x", automount_script })
 		run_command(automount_script, {})
 	end
