@@ -26,7 +26,18 @@ a rice stays consistent without pointing every app at the same theme by hand.
 
 ## Install
 
-Requirements: Rust 1.95+ (the installer uses `cargo`), and a Unix-like OS.
+Linux x86_64, no Rust toolchain needed — the installer downloads the latest
+release binary:
+
+```sh
+curl -fsSL https://github.com/Bell09/files/releases/latest/download/install.sh | sh
+```
+
+The repository is private, so the download needs GitHub access. If `curl`
+cannot fetch the asset, the script falls back to `gh release download`, so
+being signed in with `gh auth login` (or exporting `GH_TOKEN`) is enough.
+
+You can also clone and run the installer from the checkout:
 
 ```sh
 git clone https://github.com/Bell09/files.git
@@ -36,18 +47,20 @@ cd files
 
 The installer:
 
-1. builds the `files` binary (release) and installs it to `~/.local/bin`,
-2. installs the config to `~/.config/files`,
-3. installs the vendored plugins to `~/.config/files/plugins`, and
-4. adds a `Files` desktop entry.
+1. installs the `files` binary to `~/.local/bin`,
+2. installs the config to `~/.config/files` (existing files are kept),
+3. installs the vendored plugins to `~/.config/files/plugins`,
+4. adds a `Files` desktop entry, and
+5. installs and verifies the runtime dependencies (`ffmpeg`, `jq`).
 
 Useful flags:
 
 | Flag | Meaning |
 | --- | --- |
-| `--force` | overwrite existing config files (they get a `.bak` copy) |
-| `--no-build` | reuse an already-built `src/target/release/files` |
-| `PREFIX=/usr/local ./install.sh` | install the binary somewhere else |
+| `--system` | install to `/usr/local/bin` instead |
+| `--version 26.9.1` | install a specific release |
+| `--uninstall` | remove the binary, desktop entry and generated palette |
+| `FILES_INSTALL_DIR=... ./install.sh` | install the binary somewhere else |
 
 Then run:
 
@@ -55,7 +68,18 @@ Then run:
 files
 ```
 
-To remove it again: `./uninstall.sh`.
+To remove it again: `sh install.sh --uninstall`.
+
+## Build from source
+
+```sh
+cd src
+cargo build --release -p files-fm
+./target/release/files
+```
+
+`./release.sh` packages a new release tarball and prints the checksum to
+publish with it.
 
 ## Wallpaper palettes
 
