@@ -454,6 +454,18 @@ fi
 
 if [ -n "$optional_missing" ]; then
     echo "Optional tools still missing:$optional_missing"
+    if pkg_manager=$(detect_pkg_manager); then
+        packages=""
+        for dep in $optional_missing; do
+            packages="$packages $(tool_pkg "$dep" "$pkg_manager")"
+        done
+        echo "  install them manually, for example:"
+        case "$pkg_manager" in
+            pacman) echo "    sudo pacman -S --needed$packages" ;;
+            apk) echo "    sudo apk add$packages" ;;
+            *) echo "    sudo $pkg_manager install$packages" ;;
+        esac
+    fi
     echo "  files works without them; only the matching previews/shortcuts are disabled."
 else
     echo "All optional tools present."
