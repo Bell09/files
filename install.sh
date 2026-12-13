@@ -277,6 +277,25 @@ download() {
         if curl -fL --retry 3 --connect-timeout 20 -o "$out" "$url" 2>"$err"; then
             return 0
         fi
+    fi
+
+    # The repository is private, so plain curl gets a 404. Fall back to the
+    # GitHub CLI, which is already authenticated when the user has run
+    # `gh auth login`.
+    if command -v gh >/dev/null 2>&1; then
+        if [ -n "$tag" ]; then
+            gh release download "$tag" --repo "$REPO" --pattern "$asset" --dir "$tmp" --clobber >/dev/null 2>&1
+        else
+            gh release download --repo "$REPO" --pattern "$asset" --dir "$tmp" --clobber >/dev/null 2>&1
+        fi && {
+            if [ "$tmp/$asset" != "$out" ]; then
+                cp -f "$tmp/$asset" "$out" || return 1
+            fi
+            return 0
+        }
+    fi
+
+    if [ -s "$err" ]; then
         if grep -q "Could not resolve host" "$err" 2>/dev/null; then
             echo "install.sh: DNS could not resolve the download host ($url)" >&2
         elif grep -qi "404" "$err" 2>/dev/null; then
@@ -284,22 +303,9 @@ download() {
         else
             sed 's/^/install.sh: /' "$err" >&2 || true
         fi
+    else
+        echo "install.sh: download failed: $url" >&2
     fi
-
-    if command -v gh >/dev/null 2>&1; then
-        echo "install.sh: retrying with the GitHub CLI..." >&2
-        if [ -n "$tag" ]; then
-            gh release download "$tag" --repo "$REPO" --pattern "$asset" --dir "$tmp" --clobber >/dev/null 2>&1 || return 1
-        else
-            gh release download --repo "$REPO" --pattern "$asset" --dir "$tmp" --clobber >/dev/null 2>&1 || return 1
-        fi
-        if [ "$tmp/$asset" != "$out" ]; then
-            cp -f "$tmp/$asset" "$out" || return 1
-        fi
-        return 0
-    fi
-
-    echo "install.sh: download failed: $url" >&2
     echo "install.sh: the repository is private; export GH_TOKEN or sign in with 'gh auth login'" >&2
     return 1
 }
