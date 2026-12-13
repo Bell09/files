@@ -16,7 +16,8 @@ set -eu
 REPO="Bell09/files"
 ASSET="files-x86_64-linux.tar.gz"
 BIN="files"
-DEPS="ffmpeg jq"
+REQUIRED="ffmpeg jq"
+OPTIONAL="7z fd rg fzf pdftoppm clipboard"
 INSTALL_DIR="${FILES_INSTALL_DIR:-}"
 VERSION="${FILES_VERSION:-}"
 SYSTEM=0
@@ -180,87 +181,143 @@ run_as_root() {
     fi
 }
 
-# Install missing runtime dependencies. Returns 0 on success, 1 on failure.
-install_deps() {
-    missing=""
-    for dep in $DEPS; do
-        command -v "$dep" >/dev/null 2>&1 || missing="$missing $dep"
-    done
-    [ -n "$missing" ] || return 0
+# Is this tool available? Some tools ship under more than one command name.
+tool_present() {
+    case "$1" in
+        7z) command -v 7z >/dev/null 2>&1 || command -v 7zz >/dev/null 2>&1 ;;
+        fd) command -v fd >/dev/null 2>&1 || command -v fdfind >/dev/null 2>&1 ;;
+        clipboard)
+            command -v wl-copy >/dev/null 2>&1 ||
+                command -v xclip >/dev/null 2>&1 ||
+                command -v xsel >/dev/null 2>&1
+            ;;
+        *) command -v "$1" >/dev/null 2>&1 ;;
+    esac
+}
+
+# What the tool is used for, shown when it is missing.
+tool_desc() {
+    case "$1" in
+        7z) echo "archive preview and extraction" ;;
+        fd) echo "fast file search" ;;
+        rg) echo "fast content search" ;;
+        fzf) echo "fuzzy path jumping" ;;
+        pdftoppm) echo "PDF page previews" ;;
+        clipboard) echo "system clipboard copy/paste" ;;
+        *) echo "optional" ;;
+    esac
+}
+
+# Package that provides the tool, for the detected package manager.
+tool_pkg() {
+    case "$1:$2" in
+        7z:apt-get) echo "p7zip-full" ;;
+        7z:apk) echo "7zip" ;;
+        7z:*) echo "p7zip" ;;
+        fd:apt-get) echo "fd-find" ;;
+        fd:*) echo "fd" ;;
+        pdftoppm:apt-get|pdftoppm:dnf|pdftoppm:yum|pdftoppm:apk) echo "poppler-utils" ;;
+        pdftoppm:*) echo "poppler" ;;
+        clipboard:*)
+            if [ -n "${WAYLAND_DISPLAY:-}" ] || [ "${XDG_SESSION_TYPE:-}" = "wayland" ]; then
+                echo "wl-clipboard"
+            else
+                echo "xclip"
+            fi
+            ;;
+        *) echo "$1" ;;
+    esac
+}
+
+# Install a list of tools with the system package manager.
+install_tools() {
+    tools="$1"
+    [ -n "$tools" ] || return 0
 
     pkg_manager=$(detect_pkg_manager) || {
-        echo "install.sh: missing runtime dependencies:$missing" >&2
         echo "install.sh: no supported package manager found (tried pacman, apt-get, dnf, yum, zypper, apk)" >&2
-        echo "install.sh: install them manually, for example: sudo <pkg-manager> install$missing" >&2
         return 1
     }
+
+    packages=""
+    for tool in $tools; do
+        pkg=$(tool_pkg "$tool" "$pkg_manager")
+        case " $packages " in
+            *" $pkg "*) ;;
+            *) packages="$packages $pkg" ;;
+        esac
+    done
 
     case "$pkg_manager" in
         pacman)
             # Full upgrade: a partial 'pacman -Sy' can leave installed
             # packages on older libraries and break the system.
-            cmd="pacman -Syu --needed --noconfirm$missing"
+            cmd="pacman -Syu --needed --noconfirm$packages"
             ;;
         apt-get)
-            cmd="apt-get update && apt-get install -y$missing"
+            cmd="apt-get update && apt-get install -y$packages"
             ;;
         dnf)
-            cmd="dnf install -y$missing"
+            cmd="dnf install -y$packages"
             ;;
         yum)
-            cmd="yum install -y$missing"
+            cmd="yum install -y$packages"
             ;;
         zypper)
-            cmd="zypper install -y$missing"
+            cmd="zypper install -y$packages"
             ;;
         apk)
-            cmd="apk add$missing"
+            cmd="apk add$packages"
             ;;
         *)
             echo "install.sh: unsupported package manager: $pkg_manager" >&2
-            echo "install.sh: install the dependencies manually:$missing" >&2
             return 1
             ;;
     esac
 
-    echo "Installing runtime dependencies:$missing via $pkg_manager..."
+    echo "Installing$packages via $pkg_manager..."
     if ! run_as_root sh -c "$cmd"; then
-        echo "install.sh: failed to install dependencies:$missing via $pkg_manager" >&2
-        echo "install.sh: try installing them manually, then re-run this script" >&2
+        echo "install.sh: failed to install$packages via $pkg_manager" >&2
         return 1
     fi
+    return 0
+}
 
-    # Re-check after install.
-    missing=""
-    for dep in $DEPS; do
-        command -v "$dep" >/dev/null 2>&1 || missing="$missing $dep"
-    done
-    [ -z "$missing" ] || {
-        echo "install.sh: dependencies still missing after install:$missing" >&2
+# Verify the required dependencies actually run.
+verify_required() {
+    command -v ffmpeg >/dev/null 2>&1 && ffmpeg -version >/dev/null 2>&1 || {
+        echo "install.sh: ffmpeg is installed but does not run (ffmpeg -version failed)" >&2
+        return 1
+    }
+    command -v jq >/dev/null 2>&1 && jq --version >/dev/null 2>&1 || {
+        echo "install.sh: jq is installed but does not run (jq --version failed)" >&2
         return 1
     }
     return 0
 }
 
-# Verify each dependency actually runs.
-verify_deps() {
-    for dep in $DEPS; do
-        case "$dep" in
-            ffmpeg)
-                "$dep" -version >/dev/null 2>&1 || {
-                    echo "install.sh: $dep is installed but does not run (ffmpeg -version failed)" >&2
-                    return 1
-                }
-                ;;
-            jq)
-                "$dep" --version >/dev/null 2>&1 || {
-                    echo "install.sh: $dep is installed but does not run (jq --version failed)" >&2
-                    return 1
-                }
-                ;;
-        esac
+# Print a scan of every dependency, collecting the ones that are missing.
+scan_dependencies() {
+    required_missing=""
+    optional_missing=""
+
+    echo "Scanning dependencies:"
+    for dep in $REQUIRED; do
+        if tool_present "$dep"; then
+            printf '  %-7s %s\n' "ok" "$dep"
+        else
+            printf '  %-7s %s  (%s)\n' "missing" "$dep" "$(tool_desc "$dep")"
+            required_missing="$required_missing $dep"
+        fi
     done
-    return 0
+    for dep in $OPTIONAL; do
+        if tool_present "$dep"; then
+            printf '  %-7s %s\n' "ok" "$dep"
+        else
+            printf '  %-7s %s  (%s)\n' "missing" "$dep" "$(tool_desc "$dep")"
+            optional_missing="$optional_missing $dep"
+        fi
+    done
 }
 
 # --- install files binary ---------------------------------------------------
@@ -376,16 +433,37 @@ chmod 644 "$DESKTOP_DIR/files.desktop"
 
 # --- install and verify runtime dependencies --------------------------------
 
-if ! install_deps; then
-    echo "On Arch-based systems: sudo pacman -S --needed $DEPS" >&2
-    fail "runtime dependencies could not be installed; see errors above"
+scan_dependencies
+
+if [ -n "$required_missing" ]; then
+    if ! install_tools "$required_missing"; then
+        echo "install.sh: install the required dependencies manually:$required_missing" >&2
+        fail "required dependencies could not be installed; see errors above"
+    fi
 fi
 
-if ! verify_deps; then
-    fail "runtime dependencies failed verification; see errors above"
+if ! verify_required; then
+    fail "required dependencies failed verification; see errors above"
+fi
+echo "Required dependencies verified: $REQUIRED"
+
+if [ -n "$optional_missing" ]; then
+    if install_tools "$optional_missing"; then
+        optional_missing=""
+        for dep in $OPTIONAL; do
+            tool_present "$dep" || optional_missing="$optional_missing $dep"
+        done
+    else
+        echo "install.sh: optional tools could not be installed automatically" >&2
+    fi
 fi
 
-echo "Runtime dependencies verified: $DEPS"
+if [ -n "$optional_missing" ]; then
+    echo "Optional tools still missing:$optional_missing"
+    echo "  files works without them; only the matching previews/shortcuts are disabled."
+else
+    echo "All optional tools present."
+fi
 
 for tool in wal wallust matugen; do
     if [ -e "${XDG_CACHE_HOME:-$HOME/.cache}/$tool/colors.json" ]; then
