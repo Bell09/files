@@ -75,17 +75,12 @@ To remove it again: `sh install.sh --uninstall`.
 The installer scans for these and installs whatever is missing through the
 system package manager (`pacman`, `apt-get`, `dnf`, `yum`, `zypper`, `apk`).
 
-Required:
-
-| Tool | Used for |
-| --- | --- |
-| `ffmpeg` / `ffprobe` | video and audio previews, thumbnails |
-| `jq` | `gvfs` plugin (mount handling) |
-
-Optional — `files` runs without them, but the matching feature is disabled:
+Recommended — installed when missing, but `files` runs without them:
 
 | Tool | Package(s) | Used for |
 | --- | --- | --- |
+| `ffmpeg` / `ffprobe` | `ffmpeg` | video and audio previews, thumbnails |
+| `jq` | `jq` | `gvfs` plugin (mount handling) |
 | `7z` | `p7zip`, `p7zip-full`, `7zip` | archive preview and extraction |
 | `fd` | `fd`, `fd-find` | fast file search |
 | `rg` | `ripgrep` | fast content search |
@@ -93,8 +88,9 @@ Optional — `files` runs without them, but the matching feature is disabled:
 | `pdftoppm` | `poppler`, `poppler-utils` | PDF page previews |
 | `wl-copy` / `xclip` / `xsel` | `wl-clipboard`, `xclip` | system clipboard copy/paste |
 
-Missing optional tools are installed automatically; if that fails you get a
-report of what is still missing and what it would have enabled.
+Only missing tools are installed (`--needed`, never a system upgrade). If a
+package cannot be installed, the installer reports what is missing and what it
+would have enabled, then keeps going.
 
 ## Build from source
 

@@ -277,16 +277,21 @@ install_tools() {
     return 0
 }
 
-# Verify the required dependencies actually run.
+# Verify the recommended tools are present and actually run.
 verify_required() {
-    command -v ffmpeg >/dev/null 2>&1 && ffmpeg -version >/dev/null 2>&1 || {
-        echo "install.sh: ffmpeg is installed but does not run (ffmpeg -version failed)" >&2
-        return 1
-    }
-    command -v jq >/dev/null 2>&1 && jq --version >/dev/null 2>&1 || {
-        echo "install.sh: jq is installed but does not run (jq --version failed)" >&2
-        return 1
-    }
+    for dep in $REQUIRED; do
+        case "$dep" in
+            ffmpeg)
+                ffmpeg -version >/dev/null 2>&1 || return 1
+                ;;
+            jq)
+                jq --version >/dev/null 2>&1 || return 1
+                ;;
+            *)
+                tool_present "$dep" || return 1
+                ;;
+        esac
+    done
     return 0
 }
 
@@ -370,15 +375,21 @@ tar -xzf "$tmp/$ASSET" -C "$tmp"
 bin=$(find "$tmp" -type f -name "$BIN" | head -n 1)
 [ -n "$bin" ] || fail "the archive did not contain a $BIN binary"
 
-mkdir -p "$INSTALL_DIR"
+if [ ! -d "$INSTALL_DIR" ]; then
+    mkdir -p "$INSTALL_DIR" 2>/dev/null || {
+        command -v sudo >/dev/null 2>&1 || fail "cannot create $INSTALL_DIR and sudo is missing"
+        sudo mkdir -p "$INSTALL_DIR"
+    }
+fi
 if [ -w "$INSTALL_DIR" ]; then
-    install -Dm755 "$bin" "$INSTALL_DIR/$BIN"
+    install -m755 "$bin" "$INSTALL_DIR/$BIN"
 else
     command -v sudo >/dev/null 2>&1 || fail "$INSTALL_DIR is not writable and sudo is missing"
-    sudo install -Dm755 "$bin" "$INSTALL_DIR/$BIN"
+    sudo install -m755 "$bin" "$INSTALL_DIR/$BIN"
 fi
 
-echo "Installed $("$INSTALL_DIR/$BIN" --version 2>/dev/null || echo "$BIN") to $INSTALL_DIR/$BIN"
+version=$("$INSTALL_DIR/$BIN" --version 2>/dev/null | sed -n 's/^ *Version: *\([^ ]*\).*/\1/p' | head -n 1)
+echo "Installed $BIN${version:+ $version} to $INSTALL_DIR/$BIN"
 
 # --- install default config and vendored plugins ----------------------------
 
@@ -409,7 +420,8 @@ fi
 # --- desktop entry ----------------------------------------------------------
 
 mkdir -p "$DESKTOP_DIR"
-cat >"$DESKTOP_DIR/files.desktop" <<'DESKTOP'
+if [ ! -e "$DESKTOP_DIR/files.desktop" ]; then
+	cat >"$DESKTOP_DIR/files.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=Files
@@ -423,22 +435,27 @@ MimeType=inode/directory;
 Keywords=files;manager;terminal;
 DESKTOP
 chmod 644 "$DESKTOP_DIR/files.desktop"
+fi
 
 # --- install and verify runtime dependencies --------------------------------
 
 scan_dependencies
 
 if [ -n "$required_missing" ]; then
-    if ! install_tools "$required_missing"; then
-        echo "install.sh: install the required dependencies manually:$required_missing" >&2
-        fail "required dependencies could not be installed; see errors above"
+    if install_tools "$required_missing"; then
+        required_missing=""
+        for dep in $REQUIRED; do
+            tool_present "$dep" || required_missing="$required_missing $dep"
+        done
     fi
 fi
 
-if ! verify_required; then
-    fail "required dependencies failed verification; see errors above"
+if verify_required; then
+    echo "Recommended tools verified: $REQUIRED"
+else
+    echo "install.sh: warning: missing recommended tools:$required_missing" >&2
+    echo "  files still runs; video previews and the gvfs plugin are disabled without them." >&2
 fi
-echo "Required dependencies verified: $REQUIRED"
 
 if [ -n "$optional_missing" ]; then
     if install_tools "$optional_missing"; then
