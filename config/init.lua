@@ -12,38 +12,67 @@ Header.render = function() return {} end
 local state_dir = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/files"
 local session_file = state_dir .. "/tabs"
 
+-- Remove repeated paths (the same folder opened twice is useless) and
+-- report, for every original position, where it ended up.
+local function dedupe(paths)
+	local seen, unique, map = {}, {}, {}
+	for i, path in ipairs(paths) do
+		local pos = seen[path]
+		if not pos then
+			unique[#unique + 1] = path
+			pos = #unique
+			seen[path] = pos
+		end
+		map[i] = pos
+	end
+	return unique, map
+end
+
 -- Read the last session right now: the first folder load would otherwise
 -- overwrite the file before the restore below gets a chance to run.
 local saved_active, saved_paths = 0, {}
 if #rt.args.entries == 0 and not rt.args.chooser_file then
 	local f = io.open(session_file, "r")
 	if f then
+		local active, paths = 0, {}
 		for line in f:lines() do
 			local idx = line:match("^active=(%d+)$")
 			if idx then
-				saved_active = tonumber(idx)
+				active = tonumber(idx)
 			elseif line ~= "" then
-				saved_paths[#saved_paths + 1] = line
+				paths[#paths + 1] = line
 			end
 		end
 		f:close()
+		local map
+		saved_paths, map = dedupe(paths)
+		saved_active = map[active] or 0
 	end
 end
 
 local function save_session()
 	local active = cx.tabs.idx
-	local active_saved
-	local lines = {}
+	local paths, origins = {}, {}
 	for i, tab in ipairs(cx.tabs) do
 		local cwd = tostring(tab.current.cwd)
 		if cwd:sub(1, 1) == "/" then -- local directories only
-			lines[#lines + 1] = cwd
-			if i == active then
-				active_saved = #lines
-			end
+			paths[#paths + 1] = cwd
+			origins[#origins + 1] = i
 		end
 	end
-	table.insert(lines, 1, "active=" .. tostring(active_saved or 0))
+
+	local unique, map = dedupe(paths)
+	local active_saved = 0
+	for k, tab_idx in ipairs(origins) do
+		if tab_idx == active then
+			active_saved = map[k]
+		end
+	end
+
+	local lines = { "active=" .. tostring(active_saved) }
+	for _, path in ipairs(unique) do
+		lines[#lines + 1] = path
+	end
 
 	local f = io.open(session_file, "w")
 	if f then
