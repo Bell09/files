@@ -29,3 +29,8 @@ desc = "Cancel selection / search, and cancel a copy or cut"
 on   = [ "p" ]
 run  = "plugin features -- ucp paste notify"
 desc = "Paste from system clipboard seamlessly"
+
+[[mgr.prepend_keymap]]
+on   = [ "<C-e>" ]
+run  = "plugin features -- gvfs select-then-unmount --eject"
+desc = "Safely remove a USB drive (unmount + eject)"
