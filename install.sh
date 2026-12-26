@@ -23,6 +23,7 @@ usage() {
     cat <<'EOF'
 Usage: install.sh [--system] [--version VERSION] [--uninstall]
 
+  -h, --help          show this help
   --system            install to /usr/local/bin (uses sudo when needed)
   --version VERSION   install a specific release, for example 26.9.1
   --uninstall         remove the files binary, desktop entry and generated
@@ -395,25 +396,32 @@ echo "Installed $BIN${version:+ $version} to $INSTALL_DIR/$BIN"
 
 cfg=$(find "$tmp" -type d -name config | head -n 1)
 if [ -n "$cfg" ]; then
-    mkdir -p "$CONFIG_DIR"
-    for f in files.toml keymap.toml theme.toml init.lua; do
-        if [ -e "$CONFIG_DIR/$f" ]; then
-            continue
-        fi
-        [ -e "$cfg/$f" ] && install -m644 "$cfg/$f" "$CONFIG_DIR/$f"
-    done
-    echo "Configuration is in $CONFIG_DIR (existing files are kept)."
-
-    plugins=$(find "$tmp" -type d -name plugins | head -n 1)
-    if [ -n "$plugins" ]; then
-        mkdir -p "$CONFIG_DIR/plugins"
-        for p in "$plugins"/*; do
-            [ -d "$p" ] || continue
-            name=$(basename "$p")
-            [ -e "$CONFIG_DIR/plugins/$name" ] && continue
-            cp -R "$p" "$CONFIG_DIR/plugins/$name"
+    if mkdir -p "$CONFIG_DIR" 2>/dev/null && [ -w "$CONFIG_DIR" ]; then
+        for f in files.toml keymap.toml theme.toml init.lua; do
+            if [ -e "$CONFIG_DIR/$f" ]; then
+                continue
+            fi
+            [ -e "$cfg/$f" ] && install -m644 "$cfg/$f" "$CONFIG_DIR/$f"
         done
-        echo "Plugins are in $CONFIG_DIR/plugins."
+        echo "Configuration is in $CONFIG_DIR (existing files are kept)."
+
+        plugins=$(find "$tmp" -type d -name plugins | head -n 1)
+        if [ -n "$plugins" ]; then
+            if mkdir -p "$CONFIG_DIR/plugins" 2>/dev/null && [ -w "$CONFIG_DIR/plugins" ]; then
+                for p in "$plugins"/*; do
+                    [ -d "$p" ] || continue
+                    name=$(basename "$p")
+                    [ -e "$CONFIG_DIR/plugins/$name" ] && continue
+                    cp -R "$p" "$CONFIG_DIR/plugins/$name" ||
+                        echo "install.sh: warning: could not install plugin $name" >&2
+                done
+                echo "Plugins are in $CONFIG_DIR/plugins."
+            else
+                echo "install.sh: warning: cannot write to $CONFIG_DIR/plugins; plugins were not installed" >&2
+            fi
+        fi
+    else
+        echo "install.sh: warning: cannot write to $CONFIG_DIR; configuration was not installed" >&2
     fi
 fi
 
@@ -442,22 +450,37 @@ migrate_suffix "$CONFIG_DIR/flavors"
 
 # --- desktop entry ----------------------------------------------------------
 
-mkdir -p "$DESKTOP_DIR"
-if [ ! -e "$DESKTOP_DIR/files.desktop" ]; then
-	cat >"$DESKTOP_DIR/files.desktop" <<'DESKTOP'
+if mkdir -p "$DESKTOP_DIR" 2>/dev/null && [ -w "$DESKTOP_DIR" ]; then
+    desktop="$DESKTOP_DIR/files.desktop"
+    # Write an absolute Exec path so the launcher works even when ~/.local/bin
+    # is not on the graphical session's PATH. Replace an earlier entry that
+    # used the bare `files` command; leave custom entries alone.
+    if [ ! -e "$desktop" ] || grep -qx 'Exec=files %f' "$desktop" 2>/dev/null; then
+        exec_path=$(printf '%s' "$INSTALL_DIR/$BIN" | sed 's/[\\"`$]/\\&/g; s/%/%%/g')
+        case "$exec_path" in
+            *[[:space:]]*) exec_path="\"$exec_path\"" ;;
+        esac
+        if rm -f "$desktop" 2>/dev/null && cat >"$desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=Files
 GenericName=File Manager
 Comment=Terminal file manager
-Exec=files %f
+Exec=$exec_path %f
 Icon=system-file-manager
 Terminal=true
 Categories=System;FileManager;
 MimeType=inode/directory;
 Keywords=files;manager;terminal;
 DESKTOP
-chmod 644 "$DESKTOP_DIR/files.desktop"
+        then
+            chmod 644 "$desktop" 2>/dev/null || true
+        else
+            echo "install.sh: warning: could not write $desktop" >&2
+        fi
+    fi
+else
+    echo "install.sh: warning: cannot write to $DESKTOP_DIR; desktop entry was not installed" >&2
 fi
 
 # --- install and verify runtime dependencies --------------------------------

@@ -21,16 +21,14 @@ type Rgb = (u8, u8, u8);
 /// available, drop any stale overlay so an uninstalled tool doesn't keep
 /// tinting the UI forever.
 pub(super) fn apply() {
-	let path = Xdg::state_dir().join("palette.toml");
+	let state_dir = Xdg::state_dir();
+	if std::fs::create_dir_all(state_dir).is_err() {
+		return;
+	}
+	let path = state_dir.join("palette.toml");
 
 	match detect() {
 		Some(palette) => {
-			if let Some(parent) = path.parent()
-				&& std::fs::create_dir_all(parent).is_err()
-			{
-				return;
-			}
-
 			let tmp = path.with_extension("toml.tmp");
 			if std::fs::write(&tmp, render(&palette)).is_ok() {
 				let _ = std::fs::rename(&tmp, &path);
@@ -442,25 +440,22 @@ fn json_color(value: &Value) -> Option<Rgb> {
 /// Parse the plain `colors` file (16 hex lines, `color0`..`color15`).
 fn load_plain(path: &Path) -> Option<[Rgb; 16]> {
 	let text = std::fs::read_to_string(path).ok()?;
+	let mut lines = text.lines().map(str::trim).filter(|line| !line.is_empty());
 	let mut palette = [ZERO; 16];
-	let mut found = false;
-	for (i, hex) in text.lines().enumerate().take(16) {
-		if let Some(color) = parse_hex(hex.trim()) {
-			palette[i] = color;
-			found = true;
-		}
+	for slot in &mut palette {
+		*slot = parse_hex(lines.next()?)?;
 	}
-	found.then_some(palette)
+	Some(palette)
 }
 
 fn parse_hex(s: &str) -> Option<Rgb> {
 	let s = s.trim().trim_start_matches('#');
-	if s.len() != 6 && s.len() != 3 {
+	if !s.is_ascii() || (s.len() != 6 && s.len() != 3) {
 		return None;
 	}
-	let expand = |c: char| -> u8 {
-		let v = c.to_digit(16).unwrap_or(0) as u8;
-		(v << 4) | v
+	let expand = |c: u8| -> Option<u8> {
+		let v = (c as char).to_digit(16)? as u8;
+		Some((v << 4) | v)
 	};
 	let (r, g, b) = if s.len() == 6 {
 		(
@@ -469,11 +464,8 @@ fn parse_hex(s: &str) -> Option<Rgb> {
 			u8::from_str_radix(&s[4..6], 16).ok()?,
 		)
 	} else {
-		(
-			expand(s.chars().next()?),
-			expand(s.chars().nth(1)?),
-			expand(s.chars().nth(2)?),
-		)
+		let bytes = s.as_bytes();
+		(expand(bytes[0])?, expand(bytes[1])?, expand(bytes[2])?)
 	};
 	Some((r, g, b))
 }

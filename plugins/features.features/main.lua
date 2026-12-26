@@ -3125,7 +3125,7 @@ mods["mount"] = (function()
 		ps.unsub("mount")
 		ps.sub("mount", function()
 			-- TODO: use `ya.async()`
-			ya.emit("plugin", { "features", "mount", "refresh" })
+			ya.emit("plugin", { "features", "mount refresh" })
 		end)
 	end)
 

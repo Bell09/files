@@ -11,6 +11,7 @@ Header.render = function() return {} end
 -- Only used when `files` is started without a directory argument.
 local state_dir = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/files"
 local session_file = state_dir .. "/tabs"
+local session_enabled = #rt.args.entries == 0 and not rt.args.chooser_file
 
 -- Remove repeated paths (the same folder opened twice is useless) and
 -- report, for every original position, where it ended up.
@@ -31,7 +32,7 @@ end
 -- Read the last session right now: the first folder load would otherwise
 -- overwrite the file before the restore below gets a chance to run.
 local saved_active, saved_paths = 0, {}
-if #rt.args.entries == 0 and not rt.args.chooser_file then
+if session_enabled then
 	local f = io.open(session_file, "r")
 	if f then
 		local active, paths = 0, {}
@@ -51,6 +52,9 @@ if #rt.args.entries == 0 and not rt.args.chooser_file then
 end
 
 local function save_session()
+	if not session_enabled then
+		return
+	end
 	local active = cx.tabs.idx
 	local paths, origins = {}, {}
 	for i, tab in ipairs(cx.tabs) do
@@ -74,17 +78,27 @@ local function save_session()
 		lines[#lines + 1] = path
 	end
 
-	local f = io.open(session_file, "w")
+	-- Write to a sibling file first so an interrupted exit never leaves a
+	-- truncated session behind.
+	local tmp = session_file .. ".tmp"
+	local f = io.open(tmp, "w")
 	if f then
-		f:write(table.concat(lines, "\n"), "\n")
+		local ok = f:write(table.concat(lines, "\n"), "\n")
 		f:close()
+		if ok then
+			os.rename(tmp, session_file)
+		else
+			os.remove(tmp)
+		end
 	end
 end
 
 -- `load` covers navigating and opening tabs; `tab` covers switching and
 -- closing them. (`cd` is already taken by the gvfs plugin.)
-ps.sub("load", save_session)
-ps.sub("tab", save_session)
+if session_enabled then
+	ps.sub("load", save_session)
+	ps.sub("tab", save_session)
+end
 
 local function restore_session()
 	local restored, restored_active = 0, 0
@@ -117,6 +131,8 @@ end
 if ya.target_os() == "linux" then
 	local known -- every block device seen so far, as a set of paths
 	local busy = false
+	local pending = false
+	local starting = true
 	local warned = {}
 
 	local function src_set(parts)
@@ -229,88 +245,126 @@ if ya.target_os() == "linux" then
 		return dist and dist:gsub("%s+$", ""):gsub("%.$", "") or nil
 	end
 
-	-- A new device appeared: mount it and open the first successful mount
-	-- in a new tab, leaving the current one untouched (like Thunar).
+	-- A new USB device appeared: mount every new USB partition, and open the
+	-- first successful mount in a new tab, leaving the current one untouched
+	-- (like Thunar). Non-USB devices are never mounted.
 	local function automount()
 		local parts = fs.partitions()
 		local current = src_set(parts)
-		local previous = known
-		known = current
-		if not previous then
+		if not known then
+			known = current
 			return
 		end
 
 		local candidates = {}
 		for _, p in ipairs(parts) do
 			local src = tostring(p.src)
-			if not previous[src] and not p.dist then
+			if not known[src] and not p.dist then
 				candidates[#candidates + 1] = src
 			end
 		end
 		if #candidates == 0 then
+			known = current
 			return
 		end
 
 		local info = block_info()
+		if not info then
+			-- Keep `known` unchanged so the devices are retried on the next
+			-- mount event instead of being silently forgotten.
+			return
+		end
+		known = current
+
+		local opened = false
 		for _, src in ipairs(candidates) do
-			if not info or mountable(info, src) then
+			if is_usb(info, src) and mountable(info, src) then
 				local dist = mount(src)
-				if dist then
+				if dist and not opened then
+					opened = true
 					ya.emit("tab_create", { dist, raw = true })
-					break
 				end
 			end
 		end
 	end
 
-	ya.async(function()
-		-- Remember what is attached now, so only newly plugged devices
-		-- trigger the tab below.
-		local parts = fs.partitions()
-		known = src_set(parts)
-
-		-- Mount USB drives that were already plugged in at startup.
-		local info = block_info()
-		if info then
-			for _, p in ipairs(parts) do
-				local src = tostring(p.src)
-				if not p.dist and is_usb(info, src) and mountable(info, src) then
-					mount(src)
-				end
+	local function drain_automount()
+		repeat
+			pending = false
+			local ok, err = pcall(automount)
+			if not ok then
+				ya.dbg("usb automount: " .. tostring(err))
 			end
-		end
+		until not pending
+	end
 
-		-- Restore the tabs last, so a saved USB tab finds its mount point.
-		local restored = restore_session()
-
-		-- A USB drive plugged in while files was closed is now mounted but
-		-- has no tab yet: open one for it, like a fresh plug would.
-		if info and #rt.args.entries == 0 and not rt.args.chooser_file then
-			local launch_cwd = os.getenv("PWD")
-			for _, p in ipairs(fs.partitions()) do
-				local src = tostring(p.src)
-				local dist = p.dist and tostring(p.dist)
-				if dist and dist ~= launch_cwd and is_usb(info, src) and mountable(info, src) and not restored[dist] then
-					ya.emit("tab_create", { dist, raw = true })
-					break
-				end
-			end
-		end
-	end)
-
-	ps.sub("mount", function()
+	local function schedule_automount()
 		if busy then
+			pending = true
 			return
 		end
 		busy = true
 		ya.async(function()
-			local ok, err = pcall(automount)
+			drain_automount()
 			busy = false
-			if not ok then
-				ya.dbg("usb automount: " .. tostring(err))
+		end)
+	end
+
+	ya.async(function()
+		local ok, err = pcall(function()
+			-- Remember what is attached now, so only newly plugged devices
+			-- trigger the tab below.
+			local parts = fs.partitions()
+			known = src_set(parts)
+
+			-- Mount USB drives that were already plugged in at startup.
+			local info = block_info()
+			if info then
+				for _, p in ipairs(parts) do
+					local src = tostring(p.src)
+					if not p.dist and is_usb(info, src) and mountable(info, src) then
+						mount(src)
+					end
+				end
+			end
+
+			-- Restore the tabs last, so a saved USB tab finds its mount point.
+			local restored = session_enabled and restore_session() or {}
+
+			-- A USB drive plugged in while files was closed is now mounted but
+			-- has no tab yet: open one for it, like a fresh plug would.
+			if info and session_enabled then
+				local launch_cwd = os.getenv("PWD")
+				for _, p in ipairs(fs.partitions()) do
+					local src = tostring(p.src)
+					local dist = p.dist and tostring(p.dist)
+					if dist and dist ~= launch_cwd and is_usb(info, src) and mountable(info, src) and not restored[dist] then
+						ya.emit("tab_create", { dist, raw = true })
+						break
+					end
+				end
 			end
 		end)
+		if not ok then
+			ya.dbg("usb startup: " .. tostring(err))
+		end
+		starting = false
+		if pending then
+			schedule_automount()
+		end
+	end)
+
+	-- Replay mount events that arrive during startup or while an earlier
+	-- automount run is still busy, so a quick plug/unplug is never missed.
+	ps.sub("mount", function()
+		if starting then
+			pending = true
+		else
+			schedule_automount()
+		end
 	end)
 else
-	ya.async(restore_session)
+	if session_enabled then
+		ya.async(restore_session)
+	end
 end
