@@ -5,125 +5,6 @@ require("features"):setup()
 -- Hides the top header panel completely
 Header.render = function() return {} end
 
--------------------------------------------RESTORE TABS
--- Save the open tabs whenever they change and reopen them on the next
--- start, so a tab opened for a plugged USB drive is still there later.
--- Only used when `files` is started without a directory argument.
-local state_dir = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/files"
-local session_file = state_dir .. "/tabs"
-local session_enabled = #rt.args.entries == 0 and not rt.args.chooser_file
-
--- Remove repeated paths (the same folder opened twice is useless) and
--- report, for every original position, where it ended up.
-local function dedupe(paths)
-	local seen, unique, map = {}, {}, {}
-	for i, path in ipairs(paths) do
-		local pos = seen[path]
-		if not pos then
-			unique[#unique + 1] = path
-			pos = #unique
-			seen[path] = pos
-		end
-		map[i] = pos
-	end
-	return unique, map
-end
-
--- Read the last session right now: the first folder load would otherwise
--- overwrite the file before the restore below gets a chance to run.
-local saved_active, saved_paths = 0, {}
-if session_enabled then
-	local f = io.open(session_file, "r")
-	if f then
-		local active, paths = 0, {}
-		for line in f:lines() do
-			local idx = line:match("^active=(%d+)$")
-			if idx then
-				active = tonumber(idx)
-			elseif line ~= "" then
-				paths[#paths + 1] = line
-			end
-		end
-		f:close()
-		local map
-		saved_paths, map = dedupe(paths)
-		saved_active = map[active] or 0
-	end
-end
-
-local function save_session()
-	if not session_enabled then
-		return
-	end
-	local active = cx.tabs.idx
-	local paths, origins = {}, {}
-	for i, tab in ipairs(cx.tabs) do
-		local cwd = tostring(tab.current.cwd)
-		if cwd:sub(1, 1) == "/" then -- local directories only
-			paths[#paths + 1] = cwd
-			origins[#origins + 1] = i
-		end
-	end
-
-	local unique, map = dedupe(paths)
-	local active_saved = 0
-	for k, tab_idx in ipairs(origins) do
-		if tab_idx == active then
-			active_saved = map[k]
-		end
-	end
-
-	local lines = { "active=" .. tostring(active_saved) }
-	for _, path in ipairs(unique) do
-		lines[#lines + 1] = path
-	end
-
-	-- Write to a sibling file first so an interrupted exit never leaves a
-	-- truncated session behind.
-	local tmp = session_file .. ".tmp"
-	local f = io.open(tmp, "w")
-	if f then
-		local ok = f:write(table.concat(lines, "\n"), "\n")
-		f:close()
-		if ok then
-			os.rename(tmp, session_file)
-		else
-			os.remove(tmp)
-		end
-	end
-end
-
--- `load` covers navigating and opening tabs; `tab` covers switching and
--- closing them. (`cd` is already taken by the gvfs plugin.)
-if session_enabled then
-	ps.sub("load", save_session)
-	ps.sub("tab", save_session)
-end
-
-local function restore_session()
-	local restored, restored_active = 0, 0
-	local restored_paths = {}
-	for i, path in ipairs(saved_paths) do
-		local cha = fs.cha(Url(path))
-		if cha and cha.is_dir then
-			if restored == 0 then
-				ya.emit("cd", { path, raw = true })
-			else
-				ya.emit("tab_create", { path, raw = true })
-			end
-			restored = restored + 1
-			restored_paths[path] = true
-			if i == saved_active then
-				restored_active = restored
-			end
-		end
-	end
-	if restored > 1 and restored_active > 0 then
-		ya.emit("tab_switch", { restored_active - 1 })
-	end
-	return restored_paths
-end
-
 -------------------------------------------AUTO MOUNT USB
 -- Mount USB drives with udisks. Drives already plugged in when `files`
 -- starts are mounted in the background; drives plugged in later are
@@ -328,17 +209,14 @@ if ya.target_os() == "linux" then
 				end
 			end
 
-			-- Restore the tabs last, so a saved USB tab finds its mount point.
-			local restored = session_enabled and restore_session() or {}
-
 			-- A USB drive plugged in while files was closed is now mounted but
 			-- has no tab yet: open one for it, like a fresh plug would.
-			if info and session_enabled then
+			if info and #rt.args.entries == 0 and not rt.args.chooser_file then
 				local launch_cwd = os.getenv("PWD")
 				for _, p in ipairs(fs.partitions()) do
 					local src = tostring(p.src)
 					local dist = p.dist and tostring(p.dist)
-					if dist and dist ~= launch_cwd and is_usb(info, src) and mountable(info, src) and not restored[dist] then
+					if dist and dist ~= launch_cwd and is_usb(info, src) and mountable(info, src) then
 						ya.emit("tab_create", { dist, raw = true })
 						break
 					end
@@ -363,8 +241,4 @@ if ya.target_os() == "linux" then
 			schedule_automount()
 		end
 	end)
-else
-	if session_enabled then
-		ya.async(restore_session)
-	end
 end
