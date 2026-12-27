@@ -527,6 +527,7 @@ mods["gvfs"] = (function()
 		TASKS_LOAD_GDRIVE_FOLDER_RUNNING = "TASKS_LOAD_GDRIVE_FOLDER_RUNNING",
 		BLACKLIST_DEVICES = "BLACKLIST_DEVICES",
 		CACHED_LOCAL_PATH_DEVICE = "CACHED_LOCAL_PATH_DEVICE",
+		AUTO_MOUNT_STARTED = "AUTO_MOUNT_STARTED",
 	}
 
 	---@enum ACTION
@@ -1637,10 +1638,11 @@ mods["gvfs"] = (function()
 				:stderr(Command.PIPED)
 				:stdout(Command.PIPED)
 				:output()
-			if err or (res and res.status and not res.status.success) then
+			if err or not res or (res.status and not res.status.success) then
 				return nil
 			end
-			return res.stdout:match("^local path: (.+)$"):gsub("\n", "") or nil
+			local path = res.stdout and res.stdout:match("^local path: (.+)$")
+			return path and (path:gsub("\n", "")) or nil
 		end
 		return nil
 	end
@@ -1766,7 +1768,9 @@ mods["gvfs"] = (function()
 
 			local stdout = res.stdout
 			if stdout:find("\nUser: \n") or stdout:find("\nUser %[.*%]: \n") then
-				if retries < max_retry then
+				if opts.quiet then
+					return false
+				elseif retries < max_retry then
 					username, _ = show_input(
 						"Enter username "
 							.. (device.name and ("(" .. device.name .. ")") or (device.uri and ("(" .. device.uri .. ")") or ""))
@@ -1796,7 +1800,9 @@ mods["gvfs"] = (function()
 					or stdout:find("\nUser %[.*%]: \n")
 				)
 			then
-				if retries < max_retry then
+				if opts.quiet then
+					return false
+				elseif retries < max_retry then
 					service_domain, _ = show_input(
 						"Enter Domain "
 							.. (device.name and ("(" .. device.name .. ")") or (device.uri and ("(" .. device.uri .. ")") or ""))
@@ -1850,7 +1856,9 @@ mods["gvfs"] = (function()
 						end
 					end
 				end
-				if retries < max_retry then
+				if opts.quiet and not is_pw_saved then
+					return false
+				elseif retries < max_retry then
 					if not is_pw_saved then
 						password, _ = show_input(
 							"Enter password "
@@ -1872,12 +1880,14 @@ mods["gvfs"] = (function()
 		end
 		-- show notification after get max retry
 		if retries >= max_retry then
-			error(
-				tostring(error_msg or (res and not res.status.success and res.stderr) or err or "Error: Unknown"):gsub(
-					"%%",
-					"%%%%"
+			if not opts.quiet then
+				error(
+					tostring(error_msg or (res and not res.status.success and res.stderr) or err or "Error: Unknown"):gsub(
+						"%%",
+						"%%%%"
+					)
 				)
-			)
+			end
 			return false
 		end
 
@@ -1893,6 +1903,7 @@ mods["gvfs"] = (function()
 			username = username,
 			service_domain = service_domain,
 			anonymous = anonymous,
+			quiet = opts.quiet,
 		})
 	end
 
@@ -2889,6 +2900,74 @@ mods["gvfs"] = (function()
 		ps.sub_remote(PUBSUB_KIND.unmounted, function(unmounted_url)
 			redirect_unmounted_tab_to_home(hex_decode(unmounted_url))
 		end)
+
+		-- Detect phones, tablets, cameras and other portable devices (Android
+		-- MTP, PTP/gphoto2, iOS AFC) as soon as they are connected, mount them
+		-- through gvfs and open the mount in a new tab.
+		if not (type(opts) == "table" and opts.auto_mount_mtp == false) and not st[STATE_KEY.AUTO_MOUNT_STARTED] then
+			st[STATE_KEY.AUTO_MOUNT_STARTED] = true
+			local auto_mount_schemes = {
+				[SCHEME.MTP] = true,
+				[SCHEME.GPHOTO2] = true,
+				[SCHEME.AFC] = true,
+			}
+
+			local function device_key(device)
+				if device.uri and device.uri ~= "" then
+					return device.uri
+				elseif device.bus and device.device then
+					return tostring(device.scheme) .. ":" .. tostring(device.bus) .. ":" .. tostring(device.device)
+				end
+				return device.name
+			end
+
+			ya.async(function()
+				local seen = {}
+				local failed_at = {}
+				local retry_delay = 10
+				while true do
+					if is_cmd_exist("gio") and is_in_dbus_session() then
+						local found = {}
+						local now = os.time()
+						for _, device in ipairs(list_gvfs_device()) do
+							if auto_mount_schemes[device.scheme] then
+								local key = device_key(device)
+								if key and not found[key] then
+									found[key] = true
+									if not seen[key] and (not failed_at[key] or now - failed_at[key] >= retry_delay) then
+										local path
+										if is_mounted(device) then
+											path = get_mounted_path(device)
+										elseif mount_device({ device = device, quiet = true, max_retry = 0 }) then
+											path = get_mounted_path(device)
+										end
+										if path then
+											seen[key] = true
+											failed_at[key] = nil
+											ya.emit("tab_create", { path, raw = true })
+										else
+											failed_at[key] = now
+										end
+									end
+								end
+							end
+						end
+						-- Forget disconnected devices so reconnecting mounts again.
+						for key in pairs(seen) do
+							if not found[key] then
+								seen[key] = nil
+							end
+						end
+						for key in pairs(failed_at) do
+							if not found[key] then
+								failed_at[key] = nil
+							end
+						end
+					end
+					ya.sleep(3)
+				end
+			end)
+		end
 	end
 
 	---@param job {args: unknown[], args: {jump: boolean?, eject: boolean?, force: boolean?, automount: boolean?, disabled: boolean?}}

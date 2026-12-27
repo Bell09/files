@@ -19,6 +19,9 @@ a rice stays consistent without pointing every app at the same theme by hand.
 - **Async everything** — directory loading, previews, file operations and
   search never block the UI.
 - **Image, video, PDF, archive and code previews** out of the box.
+- **Phone and camera auto-mount** — Android phones (MTP), cameras
+  (PTP/gphoto2) and iOS devices (AFC) are detected when connected, mounted
+  through gvfs and opened in a new tab automatically.
 - **Lua plugins**, vendored in this repo so a fresh install works offline.
   They ship as one merged module, `plugins/features.features/main.lua`,
   with `gvfs` (mounts), `mount`, `file-actions`, `ucp` (universal
@@ -93,6 +96,14 @@ Recommended — installed when missing, but `files` runs without them:
 Only missing tools are installed (`--needed`, never a system upgrade). If a
 package cannot be installed, the installer reports what is missing and what it
 would have enabled, then keeps going.
+
+Phone and camera detection uses `gio` (part of GLib) together with the GVFS MTP
+backend and `libmtp`: install `gvfs-mtp` on Arch/Fedora or `gvfs-backends` on
+Debian/Ubuntu (plus the `glib2` / `libglib2.0-bin` and `libmtp` packages if
+`gio` or MTP support is missing). The `gvfs` plugin mounts the device and opens
+it in a new tab; to turn this automatic behaviour off, replace
+`require("features"):setup()` in `init.lua` with
+`require("features"):setup({ auto_mount_mtp = false })`.
 
 ## Build from source
 
